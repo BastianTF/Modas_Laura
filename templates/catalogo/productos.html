@@ -1,0 +1,339 @@
+{% extends 'catalogo/base.html' %}
+{% load static %}
+
+{% block title %}Catálogo | {{ tienda_nombre }}{% endblock %}
+{% block meta_description %}Explora el catálogo de Modas Laura: prendas para toda la familia en Lago Ranco. Filtra por categoría, talla o color.{% endblock %}
+{% block og_title %}Catálogo | {{ tienda_nombre }}{% endblock %}
+{% block og_description %}Prendas para toda la familia en Lago Ranco. Consulta tallas, colores y disponibilidad en tienda.{% endblock %}
+{% block twitter_title %}Catálogo | {{ tienda_nombre }}{% endblock %}
+{% block body_class %}catalog-page{% endblock %}
+
+{% block content %}
+    <div class="catalog-main">
+        <div class="catalog-results-layout">
+            <header class="catalog-head">
+                <div class="catalog-head__copy">
+                    <p class="eyebrow eyebrow--dark"><span class="eyebrow__dot"></span> Catálogo Modas Laura</p>
+                    <h1>Nuestros <em>productos.</em></h1>
+                    <p class="catalog-head__intro">Encuentra tu próximo look entre las prendas para toda la familia.</p>
+                    <p class="catalog-head__count">
+                        <strong>{{ total_resultados }}</strong>
+                        {% if filtros_activos %}
+                            resultado{{ total_resultados|pluralize }} con estos filtros
+                        {% else %}
+                            prenda{{ total_resultados|pluralize }} disponible{{ total_resultados|pluralize }} en tienda
+                        {% endif %}
+                    </p>
+                </div>
+
+                <form class="catalog-sort" action="{% url 'catalogo:productos' %}" method="get">
+                    {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                    {% for categoria in categorias_seleccionadas %}
+                        <input type="hidden" name="categoria" value="{{ categoria.slug }}">
+                    {% endfor %}
+                    {% for talla in tallas_seleccionadas %}
+                        <input type="hidden" name="talla" value="{{ talla }}">
+                    {% endfor %}
+                    {% for color in colores_seleccionados %}
+                        <input type="hidden" name="color" value="{{ color }}">
+                    {% endfor %}
+                    {% if hay_rango_precio %}
+                        <input type="hidden" name="precio_min" value="{{ precio_minimo }}">
+                        <input type="hidden" name="precio_max" value="{{ precio_maximo }}">
+                    {% endif %}
+
+                    <label class="catalog-sort__label" for="orden-productos">Ordenar por</label>
+                    <span class="catalog-sort__select">
+                        <select id="orden-productos" name="orden" data-catalog-sort>
+                            <option value="recientes" {% if orden_seleccionado == 'recientes' %}selected{% endif %}>Más recientes</option>
+                            <option value="alfabetico" {% if orden_seleccionado == 'alfabetico' %}selected{% endif %}>Alfabético (A–Z)</option>
+                        </select>
+                    </span>
+                </form>
+            </header>
+
+            <aside class="catalog-sidebar">
+                <details class="product-filters" open data-filters-active="{{ filtros_activos|yesno:'true,false' }}">
+                    <summary aria-label="Filtrar productos">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 7h16M7 12h10m-7 5h4"></path>
+                        </svg>
+                        Filtrar productos
+                    </summary>
+                    <form class="product-filters__panel" action="{% url 'catalogo:productos' %}" method="get" data-catalog-filters>
+                        <div class="product-filters__scroll">
+                            <div class="product-filters__head">
+                                <h2 class="product-filters__heading">Filtrar productos</h2>
+                                <span class="product-filters__tune" aria-hidden="true">✦</span>
+                            </div>
+                            <input type="hidden" name="q" value="{{ search_query }}">
+                            <input type="hidden" name="orden" value="{{ orden_seleccionado }}">
+
+                            <fieldset class="product-filters__group">
+                                <legend>Categoría</legend>
+                                <div class="product-filters__options">
+                                    {% for categoria in categorias %}
+                                        {% if categoria.total_disponible %}
+                                            <label class="product-filters__option">
+                                                <input
+                                                    type="checkbox"
+                                                    name="categoria"
+                                                    value="{{ categoria.slug }}"
+                                                    {% if categoria in categorias_seleccionadas %}checked{% endif %}
+                                                >
+                                                <span>{{ categoria.nombre }}</span>
+                                                <span class="product-filters__count">{{ categoria.total_disponible }}</span>
+                                            </label>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+
+                            {% if tallas_disponibles %}
+                                <fieldset class="product-filters__group">
+                                    <legend>Talla</legend>
+                                    <div class="product-filters__options">
+                                        {% for talla in tallas_disponibles %}
+                                            <label class="product-filters__option">
+                                                <input
+                                                    type="checkbox"
+                                                    name="talla"
+                                                    value="{{ talla.value }}"
+                                                    {% if talla.value in tallas_seleccionadas %}checked{% endif %}
+                                                >
+                                                <span>{{ talla.label }}</span>
+                                                <span class="product-filters__count">{{ talla.count }}</span>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </fieldset>
+                            {% endif %}
+
+                            <fieldset class="product-filters__group product-filters__group--price">
+                                <legend>Precio</legend>
+                                {% if hay_rango_precio %}
+                                    <div class="product-filters__range-values">
+                                        <output for="price-min" data-price-output="min">{{ precio_minimo_formateado }}</output>
+                                        <span aria-hidden="true">—</span>
+                                        <output for="price-max" data-price-output="max">{{ precio_maximo_formateado }}</output>
+                                    </div>
+                                    <label class="product-filters__range-row" for="price-min">
+                                        <span>Mín.</span>
+                                        <input
+                                            class="product-filters__range"
+                                            id="price-min"
+                                            type="range"
+                                            name="precio_min"
+                                            min="{{ precio_minimo_disponible }}"
+                                            max="{{ precio_maximo_disponible }}"
+                                            step="{{ precio_paso }}"
+                                            value="{{ precio_minimo }}"
+                                            data-price-min
+                                        >
+                                    </label>
+                                    <label class="product-filters__range-row" for="price-max">
+                                        <span>Máx.</span>
+                                        <input
+                                            class="product-filters__range"
+                                            id="price-max"
+                                            type="range"
+                                            name="precio_max"
+                                            min="{{ precio_minimo_disponible }}"
+                                            max="{{ precio_maximo_disponible }}"
+                                            step="{{ precio_paso }}"
+                                            value="{{ precio_maximo }}"
+                                            data-price-max
+                                        >
+                                    </label>
+                                {% elif hay_precios %}
+                                    <p class="product-filters__hint">Precio disponible: {{ precio_minimo_formateado }}</p>
+                                {% else %}
+                                    <p class="product-filters__hint">Consulta disponibilidad en tienda.</p>
+                                {% endif %}
+                            </fieldset>
+
+                            {% if colores_disponibles %}
+                                <fieldset class="product-filters__group product-filters__group--colors">
+                                    <legend>Color</legend>
+                                    <div class="product-filters__options">
+                                        {% for color in colores_disponibles %}
+                                            <label class="product-filters__color-option" title="{{ color.value }} ({{ color.count }})">
+                                                <input
+                                                    type="checkbox"
+                                                    name="color"
+                                                    value="{{ color.value }}"
+                                                    aria-label="{{ color.value }} ({{ color.count }})"
+                                                    {% if color.value in colores_seleccionados %}checked{% endif %}
+                                                >
+                                                <span
+                                                    class="product-filters__swatch"
+                                                    style="--filter-swatch: {{ color.swatch }}"
+                                                    aria-hidden="true"
+                                                ></span>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </fieldset>
+                            {% endif %}
+                        </div>
+
+                        <div class="product-filters__actions">
+                            <button class="product-filters__apply" type="submit">Aplicar filtros</button>
+                            <a class="product-filters__clear" href="{% url 'catalogo:productos' %}">
+                                <span aria-hidden="true">↺</span> Limpiar filtros
+                            </a>
+                        </div>
+                    </form>
+                </details>
+            </aside>
+
+            <section class="catalog-results" aria-label="Resultados del catálogo">
+                <form class="catalog-search" action="{% url 'catalogo:productos' %}" method="get" role="search">
+                    <label class="visually-hidden" for="catalog-search-input">Buscar por prenda, descripción o color</label>
+                    <input
+                        id="catalog-search-input"
+                        type="search"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="Buscar prenda, color o descripción"
+                        maxlength="80"
+                    >
+                    <button class="catalog-search__submit" type="submit" aria-label="Buscar productos">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                            <path d="m16 16 4.5 4.5"></path>
+                        </svg>
+                    </button>
+                    <input type="hidden" name="orden" value="{{ orden_seleccionado }}">
+                    {% for categoria in categorias_seleccionadas %}
+                        <input type="hidden" name="categoria" value="{{ categoria.slug }}">
+                    {% endfor %}
+                    {% for talla in tallas_seleccionadas %}
+                        <input type="hidden" name="talla" value="{{ talla }}">
+                    {% endfor %}
+                    {% for color in colores_seleccionados %}
+                        <input type="hidden" name="color" value="{{ color }}">
+                    {% endfor %}
+                    {% if hay_rango_precio %}
+                        <input type="hidden" name="precio_min" value="{{ precio_minimo }}">
+                        <input type="hidden" name="precio_max" value="{{ precio_maximo }}">
+                    {% endif %}
+                </form>
+
+                {% if filtros_activos or page_obj.paginator.num_pages > 1 %}
+                    <div class="catalog-summary">
+                        {% if page_obj.paginator.num_pages > 1 %}
+                            <p><span>página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span></p>
+                        {% endif %}
+                        {% if filtros_activos %}
+                            <div class="catalog-active" aria-label="Filtros activos">
+                                {% for categoria in categorias_seleccionadas %}
+                                    <span class="filter-chip">{{ categoria.nombre }}</span>
+                                {% endfor %}
+                                {% for talla in tallas_seleccionadas %}
+                                    <span class="filter-chip">Talla {{ talla }}</span>
+                                {% endfor %}
+                                {% for color in colores_seleccionados %}
+                                    <span class="filter-chip">{{ color }}</span>
+                                {% endfor %}
+                                {% if rango_precio_filtrado %}
+                                    <span class="filter-chip">{{ precio_minimo_formateado }}–{{ precio_maximo_formateado }}</span>
+                                {% endif %}
+                                {% if search_query %}
+                                    <span class="filter-chip">“{{ search_query }}”</span>
+                                {% endif %}
+                                <a class="filter-chip filter-chip--clear" href="{% url 'catalogo:productos' %}">Limpiar todo</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if productos %}
+                    <section class="product-grid" id="productos" aria-label="Productos">
+                        {% for producto in productos %}
+                            {% include 'catalogo/_product_card.html' with producto=producto card_variant='product-card--catalog' %}
+                        {% endfor %}
+                    </section>
+
+                    {% if not filtros_activos and page_obj.number == 1 %}
+                        <section class="catalog-promo" aria-labelledby="catalog-promo-title">
+                            <figure class="catalog-promo__media">
+                                <img
+                                    src="{% static 'img/valor-estilo-960.webp' %}"
+                                    srcset="{% static 'img/valor-estilo-640.webp' %} 640w, {% static 'img/valor-estilo-960.webp' %} 960w"
+                                    sizes="(max-width: 800px) 100vw, 42vw"
+                                    width="960"
+                                    height="540"
+                                    alt="Mujer eligiendo prendas en un perchero"
+                                    loading="lazy"
+                                    decoding="async"
+                                >
+                            </figure>
+                            <div class="catalog-promo__body">
+                                <p class="eyebrow eyebrow--dark">Nueva temporada</p>
+                                <h2 id="catalog-promo-title">Colección <em>de temporada</em></h2>
+                                <p>Prendas ideales para esta temporada. Estilo, comodidad y la atención de siempre.</p>
+                                <a class="button button--primary" href="{% url 'catalogo:productos' %}?orden=recientes">
+                                    Ver novedades <span aria-hidden="true">→</span>
+                                </a>
+                            </div>
+                            <span class="catalog-promo__spark" aria-hidden="true">✦</span>
+                        </section>
+                    {% endif %}
+
+                    {% if page_obj.has_other_pages %}
+                        <nav class="pagination" aria-label="Paginación del catálogo">
+                            {% if page_obj.has_previous %}
+                                <a class="pagination__link pagination__link--arrow" href="{% url 'catalogo:productos' %}{% querystring page=page_obj.previous_page_number %}" aria-label="Página anterior">
+                                    <span aria-hidden="true">←</span>
+                                </a>
+                            {% else %}
+                                <span class="pagination__link pagination__link--arrow is-disabled" aria-hidden="true">←</span>
+                            {% endif %}
+                            <div class="pagination__pages">
+                                {% for num in page_obj.paginator.page_range %}
+                                    {% if num == page_obj.number %}
+                                        <span class="pagination__page is-current" aria-current="page">{{ num }}</span>
+                                    {% else %}
+                                        <a class="pagination__page" href="{% url 'catalogo:productos' %}{% querystring page=num %}" aria-label="Página {{ num }}">{{ num }}</a>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            {% if page_obj.has_next %}
+                                <a class="pagination__link pagination__link--arrow" href="{% url 'catalogo:productos' %}{% querystring page=page_obj.next_page_number %}" aria-label="Página siguiente">
+                                    <span aria-hidden="true">→</span>
+                                </a>
+                            {% else %}
+                                <span class="pagination__link pagination__link--arrow is-disabled" aria-hidden="true">→</span>
+                            {% endif %}
+                            <span class="visually-hidden">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                        </nav>
+                    {% endif %}
+                {% else %}
+                    <section class="catalog-empty">
+                        <span class="catalog-empty__icon" aria-hidden="true">✦</span>
+                        <h2>
+                            {% if search_query %}
+                                No encontramos productos para “{{ search_query }}”.
+                            {% elif tallas_seleccionadas %}
+                                No encontramos prendas en las tallas seleccionadas.
+                            {% elif colores_seleccionados %}
+                                No encontramos prendas en los colores seleccionados.
+                            {% elif rango_precio_filtrado %}
+                                No encontramos productos dentro del rango de precio.
+                            {% elif categorias_seleccionadas %}
+                                No encontramos prendas disponibles en esas categorías.
+                            {% else %}
+                                Estamos preparando nuestro catálogo.
+                            {% endif %}
+                        </h2>
+                    </section>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/catalog-filters.js' %}?v=4" defer></script>
+{% endblock %}

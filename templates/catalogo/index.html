@@ -1,0 +1,57 @@
+{% extends 'catalogo/base.html' %}
+{% load static %}
+
+{% block title %}Modas Laura | Moda para toda la familia en Lago Ranco{% endblock %}
+{% block meta_description %}Modas Laura: moda para toda la familia en Lago Ranco. Descubre nuestras novedades y conoce la tienda.{% endblock %}
+{% block og_title %}Modas Laura | Moda para toda la familia{% endblock %}
+{% block og_description %}Descubre las novedades de Modas Laura en Lago Ranco. Moda para toda la familia y atención cercana.{% endblock %}
+{% block twitter_title %}Modas Laura | Moda para toda la familia{% endblock %}
+
+{% block head %}
+    <script type="application/ld+json">{{ tienda_json_ld|safe }}</script>
+    <link rel="stylesheet" href="{% static 'css/liquid-chrome.css' %}?v=7">
+{% endblock %}
+
+{% block body_class %}home-page{% endblock %}
+
+{% block content %}
+    <div class="page-glow" aria-hidden="true"></div>
+
+    <div class="liquid-chrome-hero-shell" id="inicio">
+        <div
+            id="liquid-chrome-hero-root"
+            data-catalog-url="{% url 'catalogo:productos' %}"
+            data-store-url="{% url 'catalogo:nuestra_tienda' %}"
+            data-logo-url="{% static 'img/logo_modas_laura-480.webp' %}"
+        >
+            <section class="lch-fallback" aria-label="Modas Laura, moda para toda la familia en Lago Ranco">
+                <img
+                    class="lch-fallback__logo"
+                    src="{% static 'img/logo_modas_laura-480.webp' %}"
+                    width="168"
+                    height="168"
+                    alt="Logo de Modas Laura"
+                >
+                <p class="lch-fallback__eyebrow">Modas Laura · Lago Ranco</p>
+                <h1>¡Tu próximo look<br><span>te espera aquí!</span></h1>
+                <p class="lch-fallback__lead">
+                    Moda para mujer, hombre y niños, con opciones para cada día
+                    y atención cercana en Lago Ranco.
+                </p>
+                <div class="lch-fallback__actions">
+                    <a class="lch-fallback__cta" href="{% url 'catalogo:productos' %}">
+                        Ver catálogo <span aria-hidden="true">→</span>
+                    </a>
+                    <a class="lch-fallback__secondary" href="{% url 'catalogo:nuestra_tienda' %}">
+                        Nuestra tienda <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+                <p class="lch-fallback__meta">Moda para toda la familia · Retiro en tienda · Atención personalizada</p>
+            </section>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/liquid-chrome-hero.js' %}?v=7" defer></script>
+{% endblock %}

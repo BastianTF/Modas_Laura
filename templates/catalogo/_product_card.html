@@ -1,0 +1,52 @@
+<article class="product-card{% if card_variant %} {{ card_variant }}{% endif %}">
+    <a class="product-card__image product-card__image-link product-card__media" href="{% url 'catalogo:detalle_producto' producto.slug %}" aria-label="Ver detalles de {{ producto.nombre }}">
+        <span class="product-card__badges">
+            {% if producto.destacado %}<span class="product-card__featured">Recién llegado</span>{% endif %}
+            {% if not producto.disponible %}<span class="product-card__sold">Agotado</span>{% endif %}
+        </span>
+        <img
+            class="product-card__photo"
+            src="{{ producto.imagen.url }}"
+            alt="{{ producto.nombre }}"
+            loading="lazy"
+            decoding="async"
+        >
+        {% if producto.imagen_secundaria %}
+            <img
+                class="product-card__photo product-card__photo--alt"
+                src="{{ producto.imagen_secundaria.url }}"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                aria-hidden="true"
+            >
+        {% endif %}
+        {% if producto.precio %}
+            <span class="product-card__price-tag">{{ producto.precio_formateado }}</span>
+        {% endif %}
+        <span class="product-card__quick" aria-hidden="true">↗</span>
+    </a>
+    <div class="product-card__body">
+        <h3><a href="{% url 'catalogo:detalle_producto' producto.slug %}">{{ producto.nombre }}</a></h3>
+        {% if card_variant == 'product-card--catalog' or card_variant == 'product-card--related' %}
+            {% if producto.precio %}
+                <p class="product-card__price">{{ producto.precio_formateado }}</p>
+            {% endif %}
+        {% endif %}
+        {% if producto.tallas or producto.colores %}
+            <p class="product-card__meta">
+                {% if producto.tallas %}<span><strong>Tallas</strong> {{ producto.tallas_para_mostrar }}</span>{% endif %}
+                {% if producto.colores %}<span><strong>Colores</strong> {{ producto.colores }}</span>{% endif %}
+            </p>
+        {% endif %}
+        <div class="product-card__actions">
+            <a class="product-card__action" href="{{ producto.url_whatsapp }}" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.48 1.34 5L2 22l5.17-1.35a9.9 9.9 0 0 0 4.87 1.27h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2Zm5.83 14.08c-.24.68-1.4 1.3-1.94 1.35-.5.05-.97.23-3.3-.68-2.79-1.1-4.56-3.94-4.7-4.12-.14-.18-1.12-1.49-1.12-2.84 0-1.35.71-2.02.96-2.3.25-.27.55-.34.73-.34.18 0 .37 0 .53.01.17.01.4-.06.62.47.23.55.78 1.9.85 2.04.07.14.12.3.02.48-.1.18-.15.3-.3.46-.14.16-.3.36-.43.48-.14.14-.29.29-.12.57.17.28.75 1.23 1.6 1.99 1.1.98 2.02 1.28 2.3 1.42.28.14.45.12.62-.07.17-.19.71-.83.9-1.11.19-.28.37-.23.62-.14.25.09 1.6.76 1.87.9.28.14.46.21.53.32.07.12.07.66-.17 1.34Z"/>
+                </svg>
+                Consultar por WhatsApp
+            </a>
+            <a class="product-card__detail" href="{% url 'catalogo:detalle_producto' producto.slug %}">Ver detalles <span aria-hidden="true">↗</span></a>
+        </div>
+    </div>
+</article>

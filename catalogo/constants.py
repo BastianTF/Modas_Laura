@@ -1,0 +1,1 @@
+TALLAS_ESTANDAR = ('XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'TALLA ESTANDAR')

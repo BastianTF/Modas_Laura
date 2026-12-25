@@ -1,0 +1,119 @@
+{% extends 'catalogo/base.html' %}
+{% load static %}
+
+{% block title %}Nuestra tienda | {{ tienda_nombre }}{% endblock %}
+{% block meta_description %}Ropa para mujer, hombre y niños en Modas Laura, Lago Ranco. Descubre enteritos, vestidos y moda infantil.{% endblock %}
+{% block og_title %}Nuestra tienda | {{ tienda_nombre }}{% endblock %}
+{% block og_description %}Ropa para mujer, hombre y niños en Modas Laura, Lago Ranco. Descubre enteritos, vestidos y moda infantil.{% endblock %}
+{% block twitter_title %}Nuestra tienda | {{ tienda_nombre }}{% endblock %}
+
+{% block head %}
+    <script type="application/ld+json">{{ tienda_json_ld|safe }}</script>
+    <link rel="stylesheet" href="{% static 'css/tienda.css' %}?v=1">
+{% endblock %}
+
+{% block body_class %}store-page{% endblock %}
+
+{% block content %}
+    <section class="style-section" id="nuestra-tienda">
+        <div class="section-heading store-heading">
+            <p class="eyebrow eyebrow--dark">Modas Laura · Lago Ranco</p>
+            <h1>Nuestra <span>tienda.</span></h1>
+            <p>Ropa para mujer, hombre y niños, con opciones para el día a día y ocasiones especiales.</p>
+        </div>
+
+        <div class="style-cards">
+            <article class="style-card">
+                <figure class="style-card__media">
+                    <img
+                        src="{% static 'img/categoria-enteritos-960.webp' %}"
+                        srcset="{% static 'img/categoria-enteritos-640.webp' %} 640w, {% static 'img/categoria-enteritos-960.webp' %} 960w"
+                        sizes="(max-width: 800px) 100vw, 33vw"
+                        width="960"
+                        height="720"
+                        alt="Enterito estampado del catálogo de Modas Laura"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="style-card__number">01 / Mujer</span>
+                </figure>
+                <div class="style-card__body">
+                    <h2>Enteritos y conjuntos</h2>
+                    <p>Estampados y colores para armar un look distinto sin perder comodidad.</p>
+                </div>
+            </article>
+            <article class="style-card">
+                <figure class="style-card__media">
+                    <img
+                        src="{% static 'img/categoria-vestidos-960.webp' %}"
+                        srcset="{% static 'img/categoria-vestidos-640.webp' %} 640w, {% static 'img/categoria-vestidos-960.webp' %} 960w"
+                        sizes="(max-width: 800px) 100vw, 33vw"
+                        width="960"
+                        height="720"
+                        alt="Vestidos de mujer disponibles en Modas Laura"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="style-card__number">02 / Vestidos</span>
+                </figure>
+                <div class="style-card__body">
+                    <h2>Vestidos para cada ocasión</h2>
+                    <p>Opciones elegantes y versátiles para reuniones, celebraciones y días especiales.</p>
+                </div>
+            </article>
+            <article class="style-card">
+                <figure class="style-card__media">
+                    <img
+                        src="{% static 'img/categoria-infantil-960.webp' %}"
+                        srcset="{% static 'img/categoria-infantil-640.webp' %} 640w, {% static 'img/categoria-infantil-960.webp' %} 960w"
+                        sizes="(max-width: 800px) 100vw, 33vw"
+                        width="960"
+                        height="720"
+                        alt="Vestido infantil del catálogo de Modas Laura"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="style-card__number">03 / Infantil</span>
+                </figure>
+                <div class="style-card__body">
+                    <h2>Moda infantil</h2>
+                    <p>Prendas cómodas para jugar, salir y acompañar el día a día.</p>
+                </div>
+            </article>
+        </div>
+
+        <section class="local-story" aria-labelledby="local-story-title">
+            <div class="local-story__mark">
+                <span>MODAS LAURA</span>
+                <figure class="local-story__photo">
+                    <img
+                        src="{% static 'img/fachada-modas-laura-960.webp' %}"
+                        srcset="{% static 'img/fachada-modas-laura-640.webp' %} 640w, {% static 'img/fachada-modas-laura-960.webp' %} 960w"
+                        sizes="(max-width: 800px) 82vw, 340px"
+                        width="960"
+                        height="861"
+                        alt="Fachada de la tienda Modas Laura en Lago Ranco"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                </figure>
+                <span>LAGO RANCO</span>
+            </div>
+            <div class="local-story__content">
+                <p class="eyebrow eyebrow--dark">Una tienda hecha para encontrarnos</p>
+                <h2 id="local-story-title">Moda, cercanía y un espacio para <span>sentirte tú.</span></h2>
+                <p>En Modas Laura te esperamos con moda para toda la familia y la calidez de una tienda local. Ven a recorrer, descubrir nuevas opciones y encontrar ese estilo que va contigo. Estamos en el corazón de Lago Ranco.</p>
+                <p>Encontrarás prendas para mujer, hombre y niños, además de accesorios y detalles para regalar. Te atendemos con calma y te ayudamos a elegir talla y color durante tu visita.</p>
+            </div>
+        </section>
+    </section>
+
+    <section class="visit-section" id="visitanos" aria-label="Visítanos en Lago Ranco">
+        <h2 class="visually-hidden">Visítanos en Modas Laura, Lago Ranco</h2>
+        <div class="visit-section__layout visit-section__layout--simple">
+            <figure class="visit-card">
+                <img src="{% static 'img/horarios_modas_laura.jpg' %}" alt="Letrero de Modas Laura con dirección y horarios de atención en Lago Ranco" loading="lazy" decoding="async">
+            </figure>
+        </div>
+    </section>
+{% endblock %}

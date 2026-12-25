@@ -1,0 +1,221 @@
+{% extends 'catalogo/base.html' %}
+{% load static %}
+
+{% block title %}{{ producto.nombre }} — {{ tienda_nombre }}{% endblock %}
+{% block meta_description %}{{ producto.nombre }} en Modas Laura. {% if producto.descripcion %}{{ producto.descripcion|truncatechars:140 }}{% else %}Conoce tallas, colores y disponibilidad en tienda.{% endif %}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_title %}{{ producto.nombre }} — {{ tienda_nombre }}{% endblock %}
+{% block og_description %}{% if producto.descripcion %}{{ producto.descripcion|truncatechars:160 }}{% else %}Disponible en Modas Laura, Lago Ranco.{% endif %}{% endblock %}
+{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{{ producto.imagen.url }}{% endblock %}
+{% block twitter_title %}{{ producto.nombre }} — {{ tienda_nombre }}{% endblock %}
+{% block body_class %}detail-page{% endblock %}
+
+{% block head %}
+    <script type="application/ld+json">{{ producto_json_ld|safe }}</script>
+{% endblock %}
+
+{% block content %}
+    <div class="product-detail-main">
+        <nav class="product-detail__breadcrumb" aria-label="Ruta de navegación">
+            <a href="{% url 'catalogo:productos' %}">Catálogo</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ producto.nombre }}</span>
+        </nav>
+
+        <article class="product-detail">
+            <div class="product-detail__gallery" data-product-gallery>
+                <div class="product-detail__stage-wrap">
+                    <button
+                        class="product-detail__stage"
+                        type="button"
+                        data-gallery-open
+                        aria-label="Ampliar foto de {{ producto.nombre }}"
+                    >
+                        <img
+                            class="product-detail__image"
+                            data-gallery-main
+                            src="{{ producto.imagen.url }}"
+                            alt="{{ producto.nombre }}"
+                        >
+                        <span class="product-detail__zoom-hint" aria-hidden="true">⛶ Ver en pantalla completa</span>
+                    </button>
+                </div>
+
+                {% if fotos_galeria|length > 1 %}
+                    <div class="product-detail__thumbnails" role="group" aria-label="Selecciona un modelo">
+                        {% for foto in fotos_galeria %}
+                            <button
+                                class="product-detail__thumbnail"
+                                type="button"
+                                data-gallery-select
+                                data-src="{{ foto.url }}"
+                                data-alt="{{ foto.alt }}"
+                                data-label="{{ foto.label }}"
+                                aria-label="Seleccionar {{ foto.label|lower }}"
+                                aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+                            >
+                                <img src="{{ foto.url }}" alt="" loading="lazy">
+                                <span>{{ foto.label }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="product-detail__info">
+                {% if producto.destacado %}
+                    <div class="product-detail__eyebrow">
+                        <span class="product-detail__featured">✦ Recién llegado</span>
+                    </div>
+                {% endif %}
+                <h1>{{ producto.nombre }}</h1>
+
+                {% if producto.precio %}
+                    <div class="product-detail__purchase">
+                        <p class="product-detail__price">
+                            <span>Precio tienda</span>
+                            <strong>{{ producto.precio_formateado }}</strong>
+                            <small>Precio referencial</small>
+                        </p>
+                    </div>
+                {% endif %}
+
+                {% if producto.descripcion %}
+                    <div class="product-detail__description">
+                        {% if descripcion_intro %}
+                            <p class="product-detail__description-intro">{{ descripcion_intro|linebreaksbr }}</p>
+                        {% endif %}
+                        {% if descripcion_detalles %}
+                            <ul class="product-detail__description-list">
+                                {% for detalle in descripcion_detalles %}
+                                    <li>
+                                        {% if detalle.etiqueta %}<strong>{{ detalle.etiqueta }}:</strong> {% endif %}{{ detalle.contenido }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if opciones_talla or opciones_color %}
+                    <section class="product-detail__selection" data-product-selection>
+                        <p class="product-detail__selection-note">Elige talla y color para revisar las opciones disponibles.</p>
+                        {% if opciones_talla %}
+                            <fieldset class="product-detail__variant-group">
+                                <legend>Talla <span>Opcional</span></legend>
+                                <div class="product-detail__variant-choices">
+                                    {% for talla in opciones_talla %}
+                                        <button
+                                            class="product-detail__variant-choice"
+                                            type="button"
+                                            data-variant-choice
+                                            data-variant-group="talla"
+                                            data-variant-value="{{ talla }}"
+                                            aria-pressed="false"
+                                        >{{ talla }}</button>
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+                        {% endif %}
+                        {% if opciones_color %}
+                            <fieldset class="product-detail__variant-group">
+                                <legend>Color <span>Opcional</span></legend>
+                                <div class="product-detail__variant-choices">
+                                    {% for color in opciones_color %}
+                                        <button
+                                            class="product-detail__variant-choice"
+                                            type="button"
+                                            data-variant-choice
+                                            data-variant-group="color"
+                                            data-variant-value="{{ color }}"
+                                            aria-pressed="false"
+                                        >{{ color }}</button>
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+                        {% endif %}
+                        <p class="product-detail__variant-status" data-variant-status aria-live="polite"></p>
+                    </section>
+                {% endif %}
+
+                <div class="product-detail__actions">
+                    <a class="product-detail__contact" data-product-contact href="{{ producto.url_whatsapp }}" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.48 1.34 5L2 22l5.17-1.35a9.9 9.9 0 0 0 4.87 1.27h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2Zm5.83 14.08c-.24.68-1.4 1.3-1.94 1.35-.5.05-.97.23-3.3-.68-2.79-1.1-4.56-3.94-4.7-4.12-.14-.18-1.12-1.49-1.12-2.84 0-1.35.71-2.02.96-2.3.25-.27.55-.34.73-.34.18 0 .37 0 .53.01.17.01.4-.06.62.47.23.55.78 1.9.85 2.04.07.14.12.3.02.48-.1.18-.15.3-.3.46-.14.16-.3.36-.43.48-.14.14-.29.29-.12.57.17.28.75 1.23 1.6 1.99 1.1.98 2.02 1.28 2.3 1.42.28.14.45.12.62-.07.17-.19.71-.83.9-1.11.19-.28.37-.23.62-.14.25.09 1.6.76 1.87.9.28.14.46.21.53.32.07.12.07.66-.17 1.34Z"/>
+                        </svg>
+                        {% if producto.disponible %}Consultar por WhatsApp{% else %}Consultar reposición por WhatsApp{% endif %}
+                        <span class="product-detail__contact-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    {% if tienda_maps_url %}
+                        <a class="product-detail__maps" href="{{ tienda_maps_url }}" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-11.2A7 7 0 0 0 5 9.8C5 14.9 12 21 12 21Z"></path><circle cx="12" cy="9.8" r="2.6"></circle></svg>
+                            Ver ubicación
+                        </a>
+                    {% endif %}
+                </div>
+
+                <a class="product-detail__back" href="{% url 'catalogo:productos' %}">← Seguir viendo el catálogo</a>
+            </div>
+        </article>
+
+        <section class="product-detail__assurance" aria-label="Información de compra en tienda">
+            <ul class="product-detail__perks">
+                <li>
+                    <span class="product-detail__perk-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11.2A7 7 0 0 0 5 9.8C5 14.9 12 21 12 21Z"></path><circle cx="12" cy="9.8" r="2.6"></circle></svg>
+                    </span>
+                    <div><strong>Retiro en tienda</strong><small>{{ tienda_direccion }}</small></div>
+                </li>
+                <li>
+                    <span class="product-detail__perk-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.3 8.3 0 0 1-3.7-.9L4 19.5l1.4-4A7.4 7.4 0 0 1 4.5 11.5a7.5 7.5 0 0 1 8-7.5 7.5 7.5 0 0 1 7.5 7.5Z"></path></svg>
+                    </span>
+                    <div><strong>Atención directa</strong><small>Te ayudamos en tienda</small></div>
+                </li>
+                <li>
+                    <span class="product-detail__perk-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m12 3 1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7L12 3Z"></path><path d="m18.4 14 .8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8.8-2.1Z"></path></svg>
+                    </span>
+                    <div><strong>Asesoría de talla</strong><small>Te ayudamos a elegir</small></div>
+                </li>
+            </ul>
+        </section>
+
+        <dialog class="product-lightbox" data-gallery-dialog aria-label="Galería de {{ producto.nombre }}">
+            <div class="product-lightbox__toolbar">
+                <span class="product-lightbox__caption" data-gallery-caption></span>
+                <button class="product-lightbox__close" type="button" data-gallery-close aria-label="Cerrar galería">×</button>
+            </div>
+            <div class="product-lightbox__stage">
+                <button class="product-lightbox__nav" type="button" data-gallery-prev aria-label="Modelo anterior">‹</button>
+                <figure class="product-lightbox__figure">
+                    <img class="product-lightbox__image" data-gallery-lightbox-image alt="">
+                </figure>
+                <button class="product-lightbox__nav" type="button" data-gallery-next aria-label="Modelo siguiente">›</button>
+            </div>
+            <p class="product-lightbox__hint">Usa las flechas para cambiar de modelo · Esc para cerrar</p>
+        </dialog>
+
+        {% if relacionados %}
+            <section class="related-products" id="relacionados">
+                <div class="related-products__head">
+                    <div>
+                        <p class="eyebrow eyebrow--dark"><span class="eyebrow__dot"></span> Combina con tu estilo</p>
+                        <h2>También te puede gustar</h2>
+                    </div>
+                    <a href="{% url 'catalogo:productos' %}">Ver más productos <span aria-hidden="true">↗</span></a>
+                </div>
+                <div class="product-grid related-grid">
+                    {% for relacionado in relacionados %}
+                        {% include 'catalogo/_product_card.html' with producto=relacionado card_variant='product-card--related' %}
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/product-gallery.js' %}" defer></script>
+    <script src="{% static 'js/product-variants.js' %}?v=4" defer></script>
+{% endblock %}

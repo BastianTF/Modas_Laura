@@ -1,0 +1,130 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#20130f">
+    <meta name="robots" content="{{ meta_robots|default:'index, follow' }}">
+    <meta name="description" content="{% block meta_description %}Modas Laura: moda para toda la familia en Lago Ranco. Conoce la tienda y encuentra tu estilo.{% endblock %}">
+    <title>{% block title %}Modas Laura | Moda para toda la familia{% endblock %}</title>
+
+    <link rel="canonical" href="{{ request.build_absolute_uri }}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:site_name" content="{{ tienda_nombre|default:'Modas Laura' }}">
+    <meta property="og:title" content="{% block og_title %}Modas Laura | Moda para toda la familia{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Moda para toda la familia en Lago Ranco. Encuentra novedades y tu estilo.{% endblock %}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo_modas_laura-900.webp' %}{% endblock %}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{% block twitter_title %}Modas Laura | Moda para toda la familia{% endblock %}">
+
+    <link rel="icon" href="{% static 'img/logo_modas_laura-128.webp' %}" type="image/webp">
+    <link rel="preload" href="{% static 'fonts/dm-sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'fonts/playfair-display-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/mejoras.css' %}?v=22">
+    <link rel="stylesheet" href="{% static 'css/catalogo-layout.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'css/detalle-producto.css' %}?v=9">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <div class="promo-bar">
+        <div class="promo-bar__inner">
+            <p class="promo-bar__message">
+                <span class="promo-bar__pulse" aria-hidden="true"></span>
+                Nueva temporada en Modas Laura
+                <span class="promo-bar__divider" aria-hidden="true">·</span>
+                <strong>Atención personalizada</strong>
+            </p>
+            <div class="promo-bar__links">
+                <span>Retiro en tienda</span>
+            </div>
+        </div>
+    </div>
+
+    <header class="site-header" data-site-header>
+        <a class="brand" href="{% url 'catalogo:inicio' %}" aria-label="Modas Laura, inicio">
+            <img
+                class="brand__logo"
+                src="{% static 'img/logo_modas_laura-128.webp' %}"
+                srcset="{% static 'img/logo_modas_laura-128.webp' %} 1x, {% static 'img/logo_modas_laura-480.webp' %} 2x"
+                width="46"
+                height="46"
+                alt="Logo de Modas Laura"
+            >
+            <span class="brand__name">Modas <strong>Laura</strong></span>
+        </a>
+
+        <nav class="main-nav" aria-label="Navegación principal">
+            <a href="{% url 'catalogo:inicio' %}" {% if request.resolver_match.url_name == 'inicio' %}aria-current="page"{% endif %}>Inicio</a>
+            <a href="{% url 'catalogo:nuestra_tienda' %}" {% if request.resolver_match.url_name == 'nuestra_tienda' %}aria-current="page"{% endif %}>Nuestra tienda</a>
+            <a href="{% url 'catalogo:nuestra_tienda' %}#visitanos">Visítanos</a>
+            <a class="nav-cta" href="https://wa.me/{{ tienda_whatsapp }}?text=Hola%20Modas%20Laura%2C%20quiero%20consultar%20por%20sus%20productos." target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">↗</span> Hablemos
+            </a>
+        </nav>
+
+        <details class="mobile-menu">
+            <summary aria-label="Abrir menú de navegación">
+                <span class="mobile-menu__lines" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="visually-hidden">Menú</span>
+            </summary>
+            <nav class="mobile-menu__panel" aria-label="Navegación móvil">
+                <a href="{% url 'catalogo:inicio' %}">Inicio <span aria-hidden="true">↗</span></a>
+                <a href="{% url 'catalogo:nuestra_tienda' %}">Nuestra tienda <span aria-hidden="true">↗</span></a>
+                <a href="{% url 'catalogo:nuestra_tienda' %}#visitanos">Visítanos <span aria-hidden="true">↗</span></a>
+                <a class="mobile-menu__cta" href="https://wa.me/{{ tienda_whatsapp }}?text=Hola%20Modas%20Laura%2C%20quiero%20consultar." target="_blank" rel="noopener noreferrer">
+                    Hablemos <span aria-hidden="true">↗</span>
+                </a>
+            </nav>
+        </details>
+    </header>
+
+    <main id="contenido">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer__grid">
+            <div class="footer-brand-block">
+                <a class="footer-brand" href="{% url 'catalogo:inicio' %}">Modas <strong>Laura</strong></a>
+                <p>Moda para toda la familia. ¡Ven y encuentra tu estilo!</p>
+                <span class="footer-badge">Hecho con cariño en Lago Ranco</span>
+            </div>
+            <div class="footer-col">
+                <h3>Explorar</h3>
+                <a href="{% url 'catalogo:inicio' %}">Inicio</a>
+                <a href="{% url 'catalogo:nuestra_tienda' %}">Nuestra tienda</a>
+            </div>
+            <div class="footer-col">
+                <h3>Visítanos</h3>
+                <p>{{ tienda_direccion }}</p>
+                <p>{{ tienda_horario_semana }}</p>
+                <p>{{ tienda_horario_domingo }}</p>
+            </div>
+        </div>
+        <div class="site-footer__bottom">
+            <span>© {% now "Y" %} Modas Laura · Lago Ranco</span>
+            <span>Fotos y precios referenciales · Consulta disponibilidad en tienda</span>
+        </div>
+    </footer>
+
+    <a
+        class="whatsapp-float"
+        href="https://wa.me/{{ tienda_whatsapp }}?text=Hola%20Modas%20Laura%2C%20quiero%20consultar%20por%20sus%20productos."
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Consultar por WhatsApp"
+    >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.48 1.34 5L2 22l5.17-1.35a9.9 9.9 0 0 0 4.87 1.27h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2Zm5.83 14.08c-.24.68-1.4 1.3-1.94 1.35-.5.05-.97.23-3.3-.68-2.79-1.1-4.56-3.94-4.7-4.12-.14-.18-1.12-1.49-1.12-2.84 0-1.35.71-2.02.96-2.3.25-.27.55-.34.73-.34.18 0 .37 0 .53.01.17.01.4-.06.62.47.23.55.78 1.9.85 2.04.07.14.12.3.02.48-.1.18-.15.3-.3.46-.14.16-.3.36-.43.48-.14.14-.29.29-.12.57.17.28.75 1.23 1.6 1.99 1.1.98 2.02 1.28 2.3 1.42.28.14.45.12.62-.07.17-.19.71-.83.9-1.11.19-.28.37-.23.62-.14.25.09 1.6.76 1.87.9.28.14.46.21.53.32.07.12.07.66-.17 1.34Z"/>
+        </svg>
+    </a>
+
+    <script src="{% static 'js/site.js' %}?v=4" defer></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
