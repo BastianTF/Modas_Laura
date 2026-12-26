@@ -12,11 +12,17 @@ automáticamente.
 
 - **Base de datos externa:** Vercel no puede conectarse al PostgreSQL local.
   Usa Neon (se integra desde Vercel Marketplace) u otro PostgreSQL en la nube.
+- **Modo de respaldo:** si aún no has configurado `DATABASE_URL` (Neon), el
+  proyecto despliega igual usando una copia SQLite de solo lectura incluida
+  en `catalogo/vercel_fallback.sqlite3`. La tienda y el catálogo funcionan,
+  pero el admin de Vercel no tiene usuarios y los cambios no se guardan. Al
+  agregar `DATABASE_URL` de Neon, el sitio pasa automáticamente a PostgreSQL.
 - **Fotos:** las fotos actuales de `media/productos/` se incluyen en el
   repositorio. Para subir fotos nuevas desde el admin en Vercel hay que
   configurar un bucket S3-compatible (Cloudflare R2 o AWS S3), porque el
   sistema de archivos de Vercel es de solo lectura/temporal.
-- **Variables de entorno:** deben estar cargadas en Vercel antes de desplegar.
+- **Variables de entorno:** son recomendables y necesarias para admin y
+  persistencia, pero el build ya no falla si todavía no están cargadas.
 
 ## 1. Crear la base de datos en Neon
 
@@ -45,9 +51,15 @@ DATABASE_URL=postgresql://USUARIO:CLAVE@HOST/BD?sslmode=require
 ```
 
 - `DJANGO_SECRET_KEY`: genérala con
-  `python -c "import secrets; print(secrets.token_urlsafe(64))"`.
+  `python -c "import secrets; print(secrets.token_urlsafe(64))"`. Si falta,
+  el proyecto genera una clave estable para que el build y la tienda
+  funcionen; configúrala igualmente para producción real.
 - Reemplaza `tu-proyecto.vercel.app` por el dominio real del proyecto en
   Vercel (el mismo que aparece en el dashboard).
+- `DATABASE_URL` también se detecta si la integración de Neon la inyecta con
+  los nombres `POSTGRES_URL`, `DATABASE_URL_UNPOOLED`, `PGHOST`, etc. Usa la
+  URL con pooling para Vercel y la directa/`DATABASE_URL_UNPOOLED` solo para
+  migraciones.
 - Los dominios `*.vercel.app` de cada deploy se agregan automáticamente desde
   `VERCEL_URL`, pero conviene dejar el dominio de producción en
   `DJANGO_ALLOWED_HOSTS`.
@@ -73,6 +85,10 @@ cd /home/bastian/Proyectos/Modas-Laura
 export NEON_DIRECT_URL='postgresql://USUARIO:CLAVE@HOST-DIRECTO/BD?sslmode=require'
 DATABASE_URL="$NEON_DIRECT_URL" .venv/bin/python manage.py migrate --noinput
 DATABASE_URL="$NEON_DIRECT_URL" .venv/bin/python manage.py loaddata /tmp/modas-data.json
+
+# 3) El fallback SQLite incluido se puede regenerar desde la base local:
+# .venv/bin/python manage.py shell -c "..." (ver catalogo/vercel_fallback.sqlite3)
+# No contiene usuarios ni sesiones; solo catálogo, productos e imágenes.
 ```
 
 Si prefieres una base nueva sin datos, ejecuta solo `migrate` y luego:

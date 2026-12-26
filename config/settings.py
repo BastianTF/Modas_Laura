@@ -5,7 +5,10 @@ Values that change between environments are read from environment variables.
 For production, see README.md (security checklist).
 """
 
+import hashlib
 import os
+import shutil
+import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -50,6 +53,33 @@ def env_list(name, default=''):
     return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
 
 
+def detect_database_url():
+    """Find a PostgreSQL URL from the common local/Vercel Neon variable names."""
+    standard_names = (
+        'DATABASE_URL',
+        'POSTGRES_URL',
+        'DATABASE_URL_UNPOOLED',
+        'POSTGRES_URL_NON_POOLING',
+        'NEON_DATABASE_URL',
+        'SUPABASE_DB_URL',
+    )
+    for name in standard_names:
+        value = os.environ.get(name, '').strip()
+        if value:
+            return value
+
+    # Vercel integrations can prefix the variable with the connection name
+    # (for example MYDB_DATABASE_URL).
+    for name, value in sorted(os.environ.items()):
+        value = value.strip()
+        if (
+            (name.endswith('_DATABASE_URL') or name.endswith('_POSTGRES_URL'))
+            and value.startswith(('postgres://', 'postgresql://'))
+        ):
+            return value
+    return ''
+
+
 def postgresql_database_from_url(database_url):
     """Build Django PostgreSQL settings from a DATABASE_URL."""
     parsed = urlparse(database_url)
@@ -65,13 +95,42 @@ def postgresql_database_from_url(database_url):
         'PASSWORD': unquote(parsed.password or ''),
         'HOST': parsed.hostname or '',
         'PORT': str(parsed.port or ''),
+        'DISABLE_SERVER_SIDE_CURSORS': True,
     }
 
     query = parse_qs(parsed.query)
-    if 'sslmode' in query:
-        database['OPTIONS'] = {'sslmode': query['sslmode'][0]}
+    options = {}
+    for key in ('sslmode', 'channel_binding'):
+        if key in query:
+            options[key] = query[key][0]
+    if options:
+        database['OPTIONS'] = options
 
     return database
+
+
+def sqlite_fallback_database():
+    """Emergency read-only-friendly database used when no URL is configured.
+
+    On Vercel the bundled snapshot is copied to /tmp, the only writable path.
+    The public catalog works immediately; configure DATABASE_URL with Neon to
+    persist admin changes.
+    """
+    snapshot = BASE_DIR / 'catalogo' / 'vercel_fallback.sqlite3'
+    if bool(os.environ.get('VERCEL')):
+        target = Path(tempfile.gettempdir()) / 'modas-laura-fallback.sqlite3'
+        if not target.exists() and snapshot.exists():
+            shutil.copyfile(snapshot, target)
+        name = target
+    else:
+        name = BASE_DIR / 'db.sqlite3'
+        if not name.exists() and snapshot.exists():
+            shutil.copyfile(snapshot, name)
+
+    return {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': str(name),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -82,15 +141,24 @@ ON_VERCEL = bool(os.environ.get('VERCEL'))
 
 DEBUG = env_bool('DJANGO_DEBUG', not ON_VERCEL)
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+DATABASE_URL = detect_database_url()
+
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
 if not SECRET_KEY:
     if DEBUG:
         # Development-only key. Never use it with DEBUG=False.
         SECRET_KEY = 'django-insecure-dev-only--f7bf^8p2kp*f4_agdwyy6prz_3)3ag(04%5_(q&#qfbg^)zid'
     else:
-        raise ImproperlyConfigured(
-            'Define DJANGO_SECRET_KEY before running with DJANGO_DEBUG=false.',
+        # Keep builds/imports working even before DJANGO_SECRET_KEY is added
+        # in Vercel. Set DJANGO_SECRET_KEY in production to control sessions
+        # and CSRF signing explicitly.
+        seed = (
+            DATABASE_URL
+            or os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', '').strip()
+            or os.environ.get('VERCEL_URL', '').strip()
+            or 'modas-laura-local'
         )
+        SECRET_KEY = hashlib.sha256(f'modas-laura:{seed}'.encode()).hexdigest()
 
 ALLOWED_HOSTS = env_list(
     'DJANGO_ALLOWED_HOSTS',
@@ -157,20 +225,17 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # ---------------------------------------------------------------------------
-# Database (PostgreSQL)
+# Database (PostgreSQL; bundled SQLite snapshot only as a no-config fallback)
 # ---------------------------------------------------------------------------
 
-DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
-
-if not DATABASE_URL:
-    raise ImproperlyConfigured(
-        'Define DATABASE_URL con la conexión a PostgreSQL, por ejemplo: '
-        'postgresql://usuario:password@127.0.0.1:5432/modas_laura',
-    )
-
-DATABASES = {
-    'default': postgresql_database_from_url(DATABASE_URL),
-}
+if DATABASE_URL:
+    DATABASES = {
+        'default': postgresql_database_from_url(DATABASE_URL),
+    }
+else:
+    DATABASES = {
+        'default': sqlite_fallback_database(),
+    }
 
 
 # ---------------------------------------------------------------------------
