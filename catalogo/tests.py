@@ -78,6 +78,8 @@ class CatalogoPublicoTests(TestCase):
         self.assertContains(response, 'Domingo: 12:00 a 19:00 hrs.')
         self.assertContains(response, 'application/ld+json')
         self.assertContains(response, 'ClothingStore')
+        self.assertContains(response, 'openingHoursSpecification')
+        self.assertContains(response, 'hasMap')
 
     def test_catalogo_filtra_por_categoria_y_busqueda(self):
         response = self.client.get('/catalogo/', {'categoria': 'mujer', 'q': 'poleron'})
@@ -261,6 +263,7 @@ class CatalogoPublicoTests(TestCase):
         self.assertContains(robots, 'Sitemap:')
         self.assertEqual(sitemap.status_code, 200)
         self.assertContains(sitemap, self.producto.slug)
+        self.assertContains(sitemap, '/nuestra-tienda/')
 
     def test_imagenes_invalidas_son_rechazadas(self):
         archivo_falso = SimpleUploadedFile('foto.png', b'no soy una imagen', content_type='image/png')

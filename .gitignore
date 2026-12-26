@@ -3,7 +3,8 @@ node_modules/
 __pycache__/
 *.py[cod]
 db.sqlite3
-/media/
 /staticfiles/
 .env
+.env.local
+.vercel/
 Cuenta Administrador Modas.txt

@@ -1,0 +1,13 @@
+# Configuración de Cloudflare Tunnel para Modas Laura.
+# Reemplaza el ID del túnel y el dominio. Normalmente se instala en
+# /etc/cloudflared/config.yml (ver deploy/DEPLOY.md).
+
+tunnel: REEMPLAZA-CON-TU-TUNNEL-ID
+credentials-file: /etc/cloudflared/REEMPLAZA-CON-TU-TUNNEL-ID.json
+
+ingress:
+  - hostname: tudominio.cl
+    service: http://127.0.0.1:8080
+  - hostname: www.tudominio.cl
+    service: http://127.0.0.1:8080
+  - service: http_status:404

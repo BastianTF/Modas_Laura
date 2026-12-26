@@ -7,6 +7,7 @@ For production, see README.md (security checklist).
 
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -49,11 +50,37 @@ def env_list(name, default=''):
     return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
 
 
+def postgresql_database_from_url(database_url):
+    """Build Django PostgreSQL settings from a DATABASE_URL."""
+    parsed = urlparse(database_url)
+    if parsed.scheme not in {'postgres', 'postgresql'}:
+        raise ImproperlyConfigured(
+            'DATABASE_URL must use the postgres:// or postgresql:// scheme.',
+        )
+
+    database = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': unquote(parsed.path.lstrip('/')),
+        'USER': unquote(parsed.username or ''),
+        'PASSWORD': unquote(parsed.password or ''),
+        'HOST': parsed.hostname or '',
+        'PORT': str(parsed.port or ''),
+    }
+
+    query = parse_qs(parsed.query)
+    if 'sslmode' in query:
+        database['OPTIONS'] = {'sslmode': query['sslmode'][0]}
+
+    return database
+
+
 # ---------------------------------------------------------------------------
 # Core
 # ---------------------------------------------------------------------------
 
-DEBUG = env_bool('DJANGO_DEBUG', True)
+ON_VERCEL = bool(os.environ.get('VERCEL'))
+
+DEBUG = env_bool('DJANGO_DEBUG', not ON_VERCEL)
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 if not SECRET_KEY:
@@ -71,6 +98,20 @@ ALLOWED_HOSTS = env_list(
 )
 
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+
+if ON_VERCEL:
+    # Allow the generated deployment domains (production and previews).
+    for host_var in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
+        host = os.environ.get(host_var, '').strip()
+        if host and host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(host)
+        origin = f'https://{host}'
+        if host and origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(origin)
+    if '.vercel.app' not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append('.vercel.app')
+    if 'https://*.vercel.app' not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append('https://*.vercel.app')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -116,14 +157,19 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # ---------------------------------------------------------------------------
-# Database
+# Database (PostgreSQL)
 # ---------------------------------------------------------------------------
 
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+
+if not DATABASE_URL:
+    raise ImproperlyConfigured(
+        'Define DATABASE_URL con la conexión a PostgreSQL, por ejemplo: '
+        'postgresql://usuario:password@127.0.0.1:5432/modas_laura',
+    )
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': postgresql_database_from_url(DATABASE_URL),
 }
 
 
@@ -172,17 +218,43 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 MEDIA_URL = '/media/'
 
+# Product photos: local filesystem by default. On Vercel (read-only filesystem),
+# configure an S3-compatible bucket such as Cloudflare R2 or AWS S3 so uploads
+# made from the admin persist.
+_media_bucket = os.environ.get('AWS_STORAGE_BUCKET_NAME', '').strip()
+if _media_bucket:
+    _s3_options = {
+        'bucket_name': _media_bucket,
+        'region_name': os.environ.get('AWS_S3_REGION_NAME', 'auto').strip() or 'auto',
+        'endpoint_url': os.environ.get('AWS_S3_ENDPOINT_URL', '').strip() or None,
+        'custom_domain': os.environ.get('AWS_S3_CUSTOM_DOMAIN', '').strip() or None,
+        'access_key': os.environ.get('AWS_ACCESS_KEY_ID', '').strip() or None,
+        'secret_key': os.environ.get('AWS_SECRET_ACCESS_KEY', '').strip() or None,
+        'default_acl': None,
+        'querystring_auth': False,
+        'file_overwrite': False,
+    }
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {key: value for key, value in _s3_options.items() if value is not None},
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+
 
 # ---------------------------------------------------------------------------
 # Security
 # ---------------------------------------------------------------------------
 
-# Set DJANGO_BEHIND_PROXY=true only when a trusted reverse proxy sets
-# X-Forwarded-Proto (e.g. Nginx, Traefik, Render, Railway).
-if env_bool('DJANGO_BEHIND_PROXY', False):
+# Vercel (and Nginx/Traefik) act as a trusted reverse proxy setting
+# X-Forwarded-Proto. Enable it automatically on Vercel.
+if env_bool('DJANGO_BEHIND_PROXY', ON_VERCEL):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', False)
+SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', ON_VERCEL)
 SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
 SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0

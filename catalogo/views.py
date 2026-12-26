@@ -143,25 +143,49 @@ def robots_txt(request):
 
 
 def _datos_tienda_json_ld(request):
-    return _json_ld(
-        {
-            '@context': 'https://schema.org',
-            '@type': 'ClothingStore',
-            'name': getattr(settings, 'TIENDA_NOMBRE', 'Modas Laura'),
-            'description': 'Moda para toda la familia en Lago Ranco, Chile.',
-            'url': request.build_absolute_uri('/'),
-            'telephone': f"+{getattr(settings, 'TIENDA_WHATSAPP', '56940917165')}",
-            'image': request.build_absolute_uri('/static/img/logo_modas_laura-480.webp'),
-            'address': {
-                '@type': 'PostalAddress',
-                'streetAddress': getattr(settings, 'TIENDA_DIRECCION', 'Calle Concepción 735'),
-                'addressLocality': 'Lago Ranco',
-                'addressRegion': 'Los Ríos',
-                'addressCountry': 'CL',
+    direccion = getattr(settings, 'TIENDA_DIRECCION', 'Calle Concepción 735, Lago Ranco')
+    datos = {
+        '@context': 'https://schema.org',
+        '@type': 'ClothingStore',
+        'name': getattr(settings, 'TIENDA_NOMBRE', 'Modas Laura'),
+        'description': 'Moda para toda la familia en Lago Ranco, Chile.',
+        'url': request.build_absolute_uri('/'),
+        'telephone': f"+{getattr(settings, 'TIENDA_WHATSAPP', '56940917165')}",
+        'image': request.build_absolute_uri('/static/img/logo_modas_laura-480.webp'),
+        'address': {
+            '@type': 'PostalAddress',
+            'streetAddress': direccion.split(',')[0].strip(),
+            'addressLocality': 'Lago Ranco',
+            'addressRegion': 'Los Ríos',
+            'addressCountry': 'CL',
+        },
+        'openingHoursSpecification': [
+            {
+                '@type': 'OpeningHoursSpecification',
+                'dayOfWeek': [
+                    'Monday',
+                    'Tuesday',
+                    'Wednesday',
+                    'Thursday',
+                    'Friday',
+                    'Saturday',
+                ],
+                'opens': '09:30',
+                'closes': '19:00',
             },
-            'priceRange': '$',
-        }
-    )
+            {
+                '@type': 'OpeningHoursSpecification',
+                'dayOfWeek': 'Sunday',
+                'opens': '12:00',
+                'closes': '19:00',
+            },
+        ],
+        'priceRange': '$',
+    }
+    maps_url = getattr(settings, 'TIENDA_MAPS_URL', '')
+    if maps_url:
+        datos['hasMap'] = maps_url
+    return _json_ld(datos)
 
 
 def inicio(request):

@@ -11,7 +11,7 @@ class VistasSitemap(Sitemap):
     priority = 1.0
 
     def items(self):
-        return ['catalogo:inicio', 'catalogo:productos']
+        return ['catalogo:inicio', 'catalogo:productos', 'catalogo:nuestra_tienda']
 
     def location(self, item):
         return reverse(item)

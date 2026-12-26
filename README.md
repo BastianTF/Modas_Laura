@@ -6,6 +6,29 @@ por WhatsApp.
 
 ## Puesta en marcha local
 
+El proyecto usa **PostgreSQL** instalado en el sistema (en Arch/CachyOS):
+
+```bash
+sudo pacman -S postgresql
+sudo -iu postgres initdb -D /var/lib/postgres/data
+sudo systemctl enable --now postgresql
+```
+
+Crea el usuario y la base de datos locales:
+
+```bash
+sudo -iu postgres psql -c "CREATE ROLE modas_laura LOGIN PASSWORD 'modas_laura_local_2026' CREATEDB;"
+sudo -iu postgres createdb -O modas_laura modas_laura
+```
+
+Después crea un `.env` con la conexión local (el archivo está ignorado por git):
+
+```bash
+echo 'DATABASE_URL=postgresql://modas_laura:modas_laura_local_2026@127.0.0.1:5432/modas_laura' > .env
+```
+
+Y prepara Django:
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
@@ -34,6 +57,8 @@ static/js/          Interacciones del sitio + liquid-chrome-hero.js compilado
 static/fonts/       DM Sans y Playfair Display autoalojadas (woff2)
 static/img/         Logo optimizado en WebP, letrero de la tienda
 media/productos/    Fotos subidas desde el administrador
+deploy/             Gunicorn, systemd, Nginx, Cloudflare Tunnel y guía de despliegue
+vercel.json         Preset Django para Vercel (despliegue temporal)
 ```
 
 ## Hero Liquid Chrome (React + Tailwind + TypeScript)
@@ -93,6 +118,22 @@ necesario instalar Node en el servidor.
 - Límites de tamaño de formularios/uploads y paginación del catálogo.
 - Búsqueda acotada a 80 caracteres y consultas ORM parametrizadas.
 
+## Guía de despliegue
+
+Los archivos para publicar con dominio propio están en `deploy/` y el paso a
+paso completo en [`deploy/DEPLOY.md`](deploy/DEPLOY.md):
+
+- **VPS recomendado:** Gunicorn + systemd + Nginx + HTTPS con Let's Encrypt.
+- **Este PC:** Gunicorn + Nginx local + Cloudflare Tunnel.
+
+Incluye migración de PostgreSQL, copia de `media/`, configuración de `.env`,
+verificación y pasos para Google Search Console.
+
+Para una publicación temporal en **Vercel** (Django como función + base
+PostgreSQL externa como Neon), sigue [`deploy/VERCEL.md`](deploy/VERCEL.md).
+Vercel requiere configurar `DATABASE_URL`, `DJANGO_SECRET_KEY` y, para subir
+fotos desde el admin, un bucket S3-compatible (Cloudflare R2 o AWS S3).
+
 ## Antes de publicar en producción
 
 1. Define las variables de entorno (por ejemplo en un `.env` cargado por tu
@@ -108,6 +149,15 @@ DJANGO_SECURE_SSL_REDIRECT=true
 DJANGO_SECURE_COOKIES=true
 DJANGO_HSTS_SECONDS=31536000
 ```
+
+PostgreSQL es obligatorio; define siempre una URL de conexión:
+
+```bash
+DATABASE_URL=postgresql://usuario:password@host:5432/modas_laura
+```
+
+Instala las dependencias con `pip install -r requirements.txt` antes de
+ejecutar las migraciones contra PostgreSQL.
 
 2. Ejecuta migraciones y recolecta estáticos:
 
